@@ -3,10 +3,21 @@
 `create_app()` is an "application factory": it builds and returns a
 configured Flask app. Tests and the local runner both call it, so every
 copy of the app is set up the same way.
+
+Settings come from environment variables. Locally they are read from the
+project's .env file; on a host such as Vercel they are set in its dashboard.
+    SECRET_KEY    signs the session cookie (visitor ID and CSRF token). Required.
+                  Keep it the same across restarts and redeployments, or every
+                  visitor's cookie becomes invalid and their shortlist is lost.
+    DATABASE_URL  PostgreSQL connection string for the shortlist.
 """
 
+import os
+from datetime import timedelta
 from pathlib import Path
 
+import click
+from dotenv import load_dotenv
 from flask import Flask
 
 from app.formatting import format_currency, format_number, format_percent
@@ -16,12 +27,33 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_FILE = PROJECT_ROOT / "data" / "properties.json"
 
 
-def create_app(data_file=None):
-    """Create and configure the Flask application."""
-    app = Flask(__name__)
+def create_app(data_file=None, store=None, config=None):
+    """Create and configure the Flask application.
 
-    # Where the listings come from. Tests can pass a different file.
-    app.config["DATA_FILE"] = Path(data_file) if data_file else DEFAULT_DATA_FILE
+    data_file  use a different listings file (tests)
+    store      use a different shortlist store (tests use a fake)
+    config     extra Flask settings (tests)
+    """
+    # Variables already set in the environment win over .env (override=False).
+    load_dotenv(PROJECT_ROOT / ".env", override=False)
+
+    app = Flask(__name__)
+    app.config.update(
+        DATA_FILE=Path(data_file) if data_file else DEFAULT_DATA_FILE,
+        SECRET_KEY=os.environ.get("SECRET_KEY", ""),
+        PERMANENT_SESSION_LIFETIME=timedelta(days=365),
+        SESSION_COOKIE_HTTPONLY=True,
+        SESSION_COOKIE_SAMESITE="Lax",
+        # Secure cookies need HTTPS: on for Vercel, off for http://127.0.0.1 unless asked for.
+        SESSION_COOKIE_SECURE=bool(os.environ.get("VERCEL")) or os.environ.get("SESSION_COOKIE_SECURE") == "1",
+    )
+    app.config.update(config or {})
+    if not app.config["SECRET_KEY"]:
+        raise RuntimeError("SECRET_KEY is not set. Add it to .env (see .env.example) "
+                           "or to the host's environment variables.")
+
+    from app.db import ShortlistStore
+    app.extensions["shortlist_store"] = store or ShortlistStore(os.environ.get("DATABASE_URL"))
 
     # Make the number formatters available inside HTML templates.
     app.jinja_env.filters["currency"] = format_currency
@@ -31,7 +63,27 @@ def create_app(data_file=None):
     from app.scoring import format_rate
     app.jinja_env.filters["rate"] = format_rate
 
-    from app.routes import main
-    app.register_blueprint(main)
+    from app.visitor import check_csrf
+    app.before_request(check_csrf)
 
+    from app.routes import main
+    from app.shortlist import shortlist
+    app.register_blueprint(main)
+    app.register_blueprint(shortlist)
+
+    _register_commands(app)
     return app
+
+
+def _register_commands(app):
+    @app.cli.command("init-db")
+    def init_db():
+        """Create the shortlist table if it is missing (never drops or resets data)."""
+        from app.db import SCHEMA_FILE, ShortlistUnavailable
+        store = app.extensions["shortlist_store"]
+        try:
+            columns = store.init_schema()
+        except ShortlistUnavailable as error:
+            raise click.ClickException(str(error))
+        click.echo(f"Schema applied from {SCHEMA_FILE.relative_to(PROJECT_ROOT)}. "
+                   f"Table shortlist_items has columns: {', '.join(sorted(columns))}.")

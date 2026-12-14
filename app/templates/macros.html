@@ -12,6 +12,9 @@
 {%- elif name == "check" %}<path d="m5 12 5 5 9-10"/>
 {%- elif name == "arrow-right" %}<path d="M5 12h14"/><path d="m13 6 6 6-6 6"/>
 {%- elif name == "arrow-left" %}<path d="M19 12H5"/><path d="m11 6-6 6 6 6"/>
+{%- elif name == "bookmark" %}<path d="M6 3.5h12v17l-6-4.2-6 4.2z"/>
+{%- elif name == "bookmark-filled" %}<path d="M6 3.5h12v17l-6-4.2-6 4.2z" fill="currentColor"/>
+{%- elif name == "trash" %}<path d="M4 7h16"/><path d="M9 7V4h6v3"/><path d="M6 7l1 13h10l1-13"/>
 {%- elif name == "pin" %}<path d="M12 21s7-6.2 7-11.5A7 7 0 0 0 5 9.5C5 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>
 {%- endif %}
 </svg>
@@ -24,6 +27,24 @@
      alt="{{ alt }}"
      {% if lazy %}loading="lazy"{% endif %}
      onerror="this.onerror=null;this.src='{{ url_for('static', filename='img/placeholder.svg') }}';">
+{%- endmacro %}
+
+{# Save / remove toggle. Posts to the shortlist with a CSRF token, then comes back to "anchor". #}
+{% macro bookmark_button(property_id, anchor="", style="overlay") -%}
+{% set ids = saved_ids() %}
+{% set is_saved = ids is not none and property_id in ids %}
+<form class="bookmark-form bookmark-{{ style }}" method="post"
+      action="{{ url_for('shortlist.remove' if is_saved else 'shortlist.add') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <input type="hidden" name="property_id" value="{{ property_id }}">
+  <input type="hidden" name="next" value="{{ current_path() }}{{ '#' ~ anchor if anchor }}">
+  <button type="submit" class="bookmark {{ 'is-saved' if is_saved }}" aria-pressed="{{ 'true' if is_saved else 'false' }}"
+          aria-label="{{ ('Remove ' ~ property_id ~ ' from shortlist') if is_saved else ('Save ' ~ property_id ~ ' to shortlist') }}"
+          title="{{ 'Saved: click to remove' if is_saved else 'Save to shortlist' }}">
+    {{ icon("bookmark-filled" if is_saved else "bookmark") }}
+    {% if style == "inline" %}<span>{{ "Saved · Remove" if is_saved else "Save to shortlist" }}</span>{% endif %}
+  </button>
+</form>
 {%- endmacro %}
 
 {# Shown on every property image: the photos are not of the listed homes. #}
@@ -55,10 +76,11 @@
 {% set a = rec.analysis %}{% set p = a.property %}
 {% set primary, secondary, tertiary = card_metrics(a, rec.strategy) %}
 {% set flag = top_flag(a, rec.strategy) %}
-<article class="card rec-card">
+<article class="card rec-card" id="rec-{{ a.id }}">
   <div class="card-media">
     {{ photo(photo_path, "Illustrative photo of a " ~ (p.property_type or "home")|lower, lazy=False) }}
     <span class="rank-badge">#{{ rec.rank }}</span>
+    {{ bookmark_button(a.id, "rec-" ~ a.id) }}
     {{ photo_label() }}
   </div>
   <div class="card-body">
@@ -94,10 +116,11 @@
 {% macro listing_tile(a, strategy, photo_path, detail_url, reasons) -%}
 {% set p = a.property %}
 {% set primary, secondary, tertiary = card_metrics(a, strategy) %}
-<article class="card tile {{ 'is-pending' if a.is_pending }}">
+<article class="card tile {{ 'is-pending' if a.is_pending }}" id="tile-{{ a.id }}">
   <div class="card-media tile-media">
     {{ photo(photo_path, "Illustrative photo of a " ~ (p.property_type or "home")|lower) }}
     <span class="tile-status">{{ status_badge(p) }}</span>
+    {{ bookmark_button(a.id, "tile-" ~ a.id) }}
     {{ photo_label() }}
   </div>
   <div class="card-body">

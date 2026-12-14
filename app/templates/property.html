@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "macros.html" import icon, photo as photo_img, photo_label, specs, status_badge, metric with context %}
+{% from "macros.html" import icon, photo as photo_img, photo_label, specs, status_badge, metric, bookmark_button with context %}
 {% set fa, ra = a.flip_assumptions, a.rent_assumptions %}
 
 {% block title %}{{ p.address or "Property" }} – BrickWise{% endblock %}
@@ -102,6 +102,7 @@
     <p class="card-city">{{ icon("pin") }}{{ p.city or "—" }}{% if p.state %}, {{ p.state }}{% endif %} {{ p.zip or "" }}</p>
     <p class="detail-price">{{ p.list_price|currency }} <span>list price</span></p>
     {{ specs(p) }}
+    {% if a.id %}{{ bookmark_button(a.id, style="inline") }}{% endif %}
     <dl class="facts">
       <div><dt>Type</dt><dd>{{ p.property_type or "—" }}</dd></div>
       <div><dt>Year built</dt><dd>{{ p.year_built or "—" }}</dd></div>

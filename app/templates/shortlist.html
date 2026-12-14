@@ -1,0 +1,88 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, photo, photo_label, status_badge, metric with context %}
+{% block title %}Shortlist – BrickWise{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ back_url }}">{{ icon("arrow-left") }} Back to marketplace</a>
+
+<section class="hero">
+  <h1>Your shortlist</h1>
+  <p class="subtitle">Saved in this browser. Clearing cookies or switching device starts a new, empty list.</p>
+</section>
+
+{% for w in warnings %}<p class="notice notice-warning" role="alert">{{ icon("warning") }}{{ w }}</p>{% endfor %}
+
+{% if unavailable %}
+  <p class="notice notice-warning" role="alert">{{ icon("warning") }}Your shortlist can't be loaded because the
+    database is not responding. Nothing has been lost; please try again shortly.</p>
+{% elif not rows %}
+  <section class="card panel empty-state">
+    <h2>No saved properties yet</h2>
+    <p>Use the bookmark button on any property to save it here, add notes and compare up to {{ max_compare }}.</p>
+    <a class="button button-primary" href="{{ back_url }}">Browse properties</a>
+  </section>
+{% else %}
+  <form id="compare-form" class="compare-bar card" method="get" action="{{ url_for('shortlist.compare') }}">
+    {% for key, value in filters.as_args().items() %}<input type="hidden" name="{{ key }}" value="{{ value }}">{% endfor %}
+    <p>{{ rows|length }} saved {{ "property" if rows|length == 1 else "properties" }}. Tick up to {{ max_compare }} to compare side by side.</p>
+    <button class="button button-primary" type="submit">Compare selected</button>
+  </form>
+
+  <div class="shortlist-grid">
+  {% for row in rows %}
+    {% set item, a = row.item, row.analysis %}
+    {% set pid = item.property_id %}
+    <article class="card shortlist-item" id="saved-{{ pid }}">
+      {% if a %}{% set p = a.property %}
+      <div class="card-media">
+        {{ photo(photos.get(pid), "Illustrative photo of a " ~ (p.property_type or "home")|lower) }}
+        <span class="tile-status">{{ status_badge(p) }}</span>
+        {{ photo_label() }}
+      </div>
+      {% endif %}
+      <div class="card-body">
+        <label class="compare-check">
+          <input type="checkbox" name="compare" value="{{ pid }}" form="compare-form">
+          <span>Compare</span>
+        </label>
+        {% if a %}
+          <h2 class="card-title">{{ p.address or "Address missing" }}</h2>
+          <p class="card-city">{{ p.city or "—" }}{% if p.state %}, {{ p.state }}{% endif %} · {{ pid }}</p>
+          <p class="card-price">{{ p.list_price|currency }} <span>list price</span></p>
+          {% set f1 = card_metrics(a, FLIP)[0] %}{% set r1 = card_metrics(a, RENT)[0] %}
+          <div class="metric-pair">
+            {{ metric(f1, "metric-primary") }}
+            {{ metric(r1, "metric-primary") }}
+          </div>
+          <p class="metric-note">Flip return is for {{ a.flip_assumptions.holding_months }} months (not annualized); rental yield is per year.</p>
+        {% else %}
+          <h2 class="card-title">{{ pid }}</h2>
+          <p class="notice notice-warning">{{ icon("warning") }}This listing is no longer in the dataset.</p>
+        {% endif %}
+
+        <form class="notes-form" method="post" action="{{ url_for('shortlist.notes') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="property_id" value="{{ pid }}">
+          <input type="hidden" name="next" value="{{ current_path() }}#saved-{{ pid }}">
+          <label for="notes-{{ pid }}">Notes</label>
+          <textarea id="notes-{{ pid }}" name="notes" rows="3" maxlength="{{ max_note }}"
+                    placeholder="e.g. Ask for contractor bid; check comps on Elm St">{{ item.notes }}</textarea>
+          <p class="note-meta">Saved {{ item.created_at.strftime("%b %d, %Y") }}{% if item.updated_at != item.created_at %} · notes updated {{ item.updated_at.strftime("%b %d, %Y %H:%M UTC") }}{% endif %}</p>
+          <button class="button button-outline" type="submit">Save notes</button>
+        </form>
+
+        <div class="item-actions">
+          {% if a %}<a class="button button-primary" href="{{ url_for('main.property_detail', property_id=pid, **filters.as_args()) }}">View analysis {{ icon("arrow-right") }}</a>{% endif %}
+          <form method="post" action="{{ url_for('shortlist.remove') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <input type="hidden" name="property_id" value="{{ pid }}">
+            <input type="hidden" name="next" value="{{ current_path() }}">
+            <button class="button button-ghost" type="submit">{{ icon("trash") }} Remove</button>
+          </form>
+        </div>
+      </div>
+    </article>
+  {% endfor %}
+  </div>
+{% endif %}
+{% endblock %}

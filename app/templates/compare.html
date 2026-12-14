@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, photo, photo_label, status_badge with context %}
+{% block title %}Compare – BrickWise{% endblock %}
+
+{% block content %}
+<a class="back-link" href="{{ back_url }}">{{ icon("arrow-left") }} Back to shortlist</a>
+<section class="hero">
+  <h1>Side-by-side comparison</h1>
+  <p class="subtitle">Fix &amp; Flip figures cover the {{ columns[0].analysis.flip_assumptions.holding_months }}-month project and are not annualized.
+    Buy &amp; Rent figures are per year. ★ marks the strongest value in each row.</p>
+</section>
+
+<div class="compare-grid" style="--columns: {{ columns|length }}">
+  {% for col in columns %}
+  {% set a = col.analysis %}{% set p = a.property %}
+  <article class="card compare-column">
+    <div class="card-media">
+      {{ photo(photos.get(a.id), "Illustrative photo of a " ~ (p.property_type or "home")|lower, lazy=False) }}
+      <span class="tile-status">{{ status_badge(p) }}</span>
+      {{ photo_label() }}
+    </div>
+    <div class="card-body">
+      <h2 class="card-title">{{ p.address }}</h2>
+      <p class="card-city">{{ p.city }}{% if p.state %}, {{ p.state }}{% endif %} · {{ a.id }}</p>
+      {% for group in col.groups %}
+        <h3 class="compare-group">{{ group.title }}</h3>
+        <dl class="compare-rows">
+          {% for m, best in group.rows %}
+            <div class="{{ 'is-best' if best }}"><dt>{{ m.label }}</dt>
+              <dd class="tone-{{ m.tone }}">{{ m.text }}<span class="best" {% if best %}aria-label="best in comparison"{% else %}aria-hidden="true"{% endif %}>{{ "★" if best else "" }}</span></dd></div>
+          {% endfor %}
+        </dl>
+      {% endfor %}
+      <h3 class="compare-group">Risk flags</h3>
+      {% if a.risks %}
+        <ul class="compare-risks">
+          {% for r in a.risks %}<li class="severity-{{ r.severity }}">{{ STRATEGY_LABELS.get(r.strategy, "Both") }}: {{ r.message }}</li>{% endfor %}
+        </ul>
+      {% else %}
+        <p class="muted">No issues detected by these screening rules.</p>
+      {% endif %}
+      <h3 class="compare-group">Your notes</h3>
+      <p class="compare-notes">{{ notes.get(a.id) or "No notes yet." }}</p>
+      <a class="button button-outline card-button" href="{{ url_for('main.property_detail', property_id=a.id, **filters.as_args()) }}">View analysis {{ icon("arrow-right") }}</a>
+    </div>
+  </article>
+  {% endfor %}
+</div>
+{% endblock %}

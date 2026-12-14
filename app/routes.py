@@ -40,7 +40,10 @@ def _ranked(analyses, strategy):
 @main.app_context_processor
 def shared_template_values():
     """Values every template can use."""
+    from app.shortlist import saved_ids
+    from app.visitor import csrf_token, current_path
     return {"STRATEGY_LABELS": STRATEGY_LABELS, "FLIP": FLIP, "RENT": RENT,
+            "saved_ids": saved_ids, "csrf_token": csrf_token, "current_path": current_path,
             "card_metrics": card_metrics, "top_flag": top_flag, "tone": tone,
             "exclusion_reasons": exclusion_reasons}
 

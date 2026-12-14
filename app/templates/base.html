@@ -1,5 +1,6 @@
 {% from "macros.html" import icon %}
 {% set active = filters.strategy if filters is defined else None %}
+{% set saved = saved_ids() %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -23,10 +24,26 @@
              {% if key == active %}aria-current="page"{% endif %}>{{ label }}</a>
         {% endfor %}
       </nav>
+      <a class="shortlist-link {{ 'is-active' if request.blueprint == 'shortlist' }}"
+         href="{{ url_for('shortlist.view', **(filters.as_args() if filters is defined else {})) }}">
+        {{ icon("bookmark") }}<span>Shortlist</span>
+        {% if saved is not none %}<span class="count-badge" aria-label="{{ saved|length }} saved">{{ saved|length }}</span>{% endif %}
+      </a>
     </div>
   </header>
 
   <main class="container page">
+    {% with messages = get_flashed_messages(with_categories=true) %}
+      {% for category, message in messages %}
+        <p class="notice notice-{{ 'success' if category == 'success' else 'warning' if category == 'error' else 'info' }}"
+           role="{{ 'alert' if category == 'error' else 'status' }}">
+          {{ icon("check" if category == "success" else "warning" if category == "error" else "info") }}{{ message }}</p>
+      {% endfor %}
+    {% endwith %}
+    {% if saved is none and request.blueprint != 'shortlist' %}
+      <p class="notice notice-warning" role="alert">{{ icon("warning") }}Your shortlist can't be loaded right now.
+        Browsing still works; saving and removing will be available again once the database responds.</p>
+    {% endif %}
     {% block content %}{% endblock %}
   </main>
 

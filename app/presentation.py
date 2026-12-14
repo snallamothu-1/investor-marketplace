@@ -115,3 +115,61 @@ def assumption_summary(flip_a, rent_a):
         RENT: (f"{_rate(rent_a.acquisition_cost_rate)} acquisition · {_rate(rent_a.vacancy_rate)} vacancy · "
                f"{_rate(rent_a.operating_expense_rate)} operating expenses of collected rent · annual figures"),
     }
+
+
+# ----------------------------------------------------------------------
+# Side-by-side comparison (values come straight from the scoring results)
+# ----------------------------------------------------------------------
+
+def _money(value):
+    return format_currency(value) if value is not None else "—"
+
+
+def compare_columns(analyses):
+    """One column per property: grouped rows of (label, Metric, is_best).
+
+    "Best" marks the strongest value in a row when two or more properties
+    are compared and they differ (lowest for costs, highest for returns).
+    """
+    def row_values(get):
+        return [get(a) for a in analyses]
+
+    # (group title, label, getter, formatter, tone getter, best direction or None)
+    flip = lambda a: a.flip
+    rent = lambda a: a.rent
+    spec = [
+        ("Listing", "List price", lambda a: a.property.get("list_price"), _money, None, "low"),
+        ("Listing", "Repair estimate", lambda a: a.property.get("repair_estimate"), _money, None, "low"),
+        ("Listing", "Resale value (ARV)", lambda a: a.property.get("arv_estimate"), _money, None, None),
+        ("Listing", "Monthly rent estimate", lambda a: a.property.get("rent_estimate_monthly"), _money, None, None),
+        ("Fix & Flip · 6-month, not annualized", "Return on cost (6 mo)",
+         lambda a: flip(a) and flip(a).return_on_cost, percent, lambda a: flip(a) and flip(a).net_profit, "high"),
+        ("Fix & Flip · 6-month, not annualized", "Net profit",
+         lambda a: flip(a) and flip(a).net_profit, _money, lambda a: flip(a) and flip(a).net_profit, "high"),
+        ("Fix & Flip · 6-month, not annualized", "Profit if repairs +20% and resale −10%",
+         lambda a: flip(a) and flip(a).profit_both_stressed, _money,
+         lambda a: flip(a) and flip(a).profit_both_stressed, "high"),
+        ("Fix & Flip · 6-month, not annualized", "Break-even resale",
+         lambda a: flip(a) and flip(a).break_even_resale, _money, None, None),
+        ("Buy & Rent · annual", "Net yield on cost (per year)",
+         lambda a: rent(a) and rent(a).net_yield, percent, lambda a: rent(a) and rent(a).noi, "high"),
+        ("Buy & Rent · annual", "NOI (per year)",
+         lambda a: rent(a) and rent(a).noi, _money, lambda a: rent(a) and rent(a).noi, "high"),
+        ("Buy & Rent · annual", "Gross yield on price (per year)",
+         lambda a: rent(a) and rent(a).gross_yield, percent, None, None),
+    ]
+
+    columns = [{"analysis": a, "groups": []} for a in analyses]
+    for group, label, get, fmt, tone_of, direction in spec:
+        values = [v if isinstance(v, (int, float)) and not isinstance(v, bool) else None
+                  for v in row_values(get)]
+        present = [v for v in values if v is not None]
+        best = None
+        if direction and len(present) >= 2 and len(set(present)) > 1:
+            best = min(present) if direction == "low" else max(present)
+        for column, analysis, value in zip(columns, analyses, values):
+            metric = Metric(label, fmt(value), tone(tone_of(analysis)) if tone_of else NEUTRAL)
+            if not column["groups"] or column["groups"][-1]["title"] != group:
+                column["groups"].append({"title": group, "rows": []})
+            column["groups"][-1]["rows"].append((metric, value is not None and value == best))
+    return columns

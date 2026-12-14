@@ -57,7 +57,6 @@ h1, h2, h3 { line-height: 1.15; margin: 0; }
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  justify-content: space-between;
   gap: 12px 24px;
   padding-top: 10px;
   padding-bottom: 10px;
@@ -75,7 +74,7 @@ h1, h2, h3 { line-height: 1.15; margin: 0; }
 }
 .brand-icon { width: 34px; height: 34px; color: #19C37D; stroke-width: 2.4; }
 
-.strategy-switch { display: flex; align-items: center; gap: 8px; }
+.strategy-switch { display: flex; align-items: center; gap: 8px; margin-right: auto; }
 .strategy-label { color: rgba(255, 255, 255, 0.8); margin-right: 4px; }
 
 .toggle {
@@ -396,13 +395,138 @@ table { width: 100%; border-collapse: collapse; }
 .site-footer { border-top: 1px solid var(--line); padding: 20px 0 32px; color: var(--muted); font-size: 0.9rem; }
 .site-footer p { margin: 4px 0; }
 
+/* ---------- Shortlist link ---------- */
+.shortlist-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  padding: 0 10px;
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  border-radius: var(--radius-sm);
+}
+.shortlist-link:hover, .shortlist-link.is-active { background: var(--navy-soft); }
+.shortlist-link .icon { width: 22px; height: 22px; }
+.count-badge {
+  min-width: 24px;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--green);
+  font-size: 0.8rem;
+  text-align: center;
+}
+
+/* ---------- Bookmark buttons ---------- */
+.bookmark-form { margin: 0; }
+.bookmark-overlay { position: absolute; top: 10px; right: 10px; }
+.tile .bookmark-overlay { top: 46px; }  /* sits under the status badge */
+.bookmark {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  min-width: 44px;
+  min-height: 44px;
+  border: 0;
+  border-radius: 999px;
+  background: #fff;
+  color: var(--navy);
+  box-shadow: 0 2px 6px rgba(15, 33, 58, 0.25);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+.bookmark .icon { width: 22px; height: 22px; }
+.bookmark.is-saved { color: var(--green); }
+.bookmark:hover { background: var(--green-tint); }
+.bookmark:focus-visible { outline: 3px solid #19C37D; outline-offset: 2px; }
+.bookmark-inline { margin-top: 14px; }
+.bookmark-inline .bookmark { padding: 0 16px; border-radius: var(--radius-sm); border: 1.5px solid var(--green); box-shadow: none; }
+.bookmark-inline .bookmark.is-saved { background: var(--green-tint); }
+
+.notice-success { background: var(--green-tint); color: var(--green-dark); }
+
+/* ---------- Shortlist page ---------- */
+.compare-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px 16px;
+  padding: 12px 16px;
+  margin-bottom: 16px;
+}
+.compare-bar p { margin: 0; }
+.shortlist-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+.shortlist-item { display: flex; flex-direction: column; overflow: hidden; }
+.shortlist-item .card-title { font-size: 1.25rem; }
+.compare-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 44px;
+  margin: -6px 0 4px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.compare-check input { width: 22px; height: 22px; accent-color: var(--green); }
+.metric-note { margin: 0 0 12px; font-size: 0.85rem; color: var(--muted); }
+.notes-form { display: grid; gap: 6px; margin-top: 4px; }
+.notes-form label { font-weight: 700; }
+.notes-form textarea {
+  width: 100%;
+  min-height: 84px;
+  padding: 10px 12px;
+  border: 1.5px solid var(--line);
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-size: 1rem;
+  resize: vertical;
+}
+.note-meta { margin: 0; font-size: 0.8rem; color: var(--muted); }
+.notes-form .button { justify-self: start; }
+.item-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+.item-actions form { margin: 0; }
+
+/* ---------- Comparison ---------- */
+.compare-grid { display: grid; grid-template-columns: 1fr; gap: 20px; }
+.compare-column { display: flex; flex-direction: column; overflow: hidden; }
+.compare-group {
+  margin: 18px 0 6px;
+  font-size: 0.8rem;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--muted);
+}
+.compare-rows { margin: 0; }
+/* Fixed-width value column: every label gets the same space, so rows wrap alike in all columns. */
+.compare-rows div {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 9em;
+  gap: 12px;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.compare-rows dt { color: var(--muted); }
+.compare-rows dd { margin: 0; font-weight: 700; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.compare-rows .is-best { background: var(--green-tint); margin: 0 -8px; padding: 7px 8px; border-radius: 6px; }
+/* Every value reserves the star's width, so labels wrap the same way in every column. */
+.best { display: inline-block; width: 1.2em; text-align: right; color: var(--green); }
+.compare-risks { margin: 0; padding-left: 18px; display: grid; gap: 6px; font-size: 0.9rem; }
+.compare-risks .severity-high { color: #7A1717; }
+.compare-risks .severity-medium { color: #6B4100; }
+.compare-notes { white-space: pre-wrap; margin: 0 0 16px; }
+
 /* =====================================================================
    Responsive layout
    ===================================================================== */
 
 /* Phones: strategy toggles get their own full-width row. */
 @media (max-width: 639px) {
-  .strategy-switch { width: 100%; }
+  .strategy-switch { width: 100%; order: 3; }
+  .shortlist-link { margin-left: auto; }
   .strategy-label { display: none; }
   .toggle { flex: 1; padding: 0 8px; }
   .metric-primary .metric-value { font-size: 1.7rem; }
@@ -411,7 +535,8 @@ table { width: 100%; border-collapse: collapse; }
 /* Tablets: two columns. */
 @media (min-width: 640px) {
   .filters { grid-template-columns: repeat(3, 1fr); }
-  .rec-grid, .tile-grid, .compare, .breakdown { grid-template-columns: repeat(2, 1fr); }
+  .rec-grid, .tile-grid, .compare, .breakdown, .shortlist-grid { grid-template-columns: repeat(2, 1fr); }
+  .compare-grid { grid-template-columns: repeat(min(var(--columns), 2), 1fr); }
   .facts { grid-template-columns: repeat(4, 1fr); }
 }
 
@@ -422,6 +547,8 @@ table { width: 100%; border-collapse: collapse; }
   .field input, .field select, .field-actions .button { min-height: 40px; }
   .field-actions { grid-column: auto; }
   .rec-grid { grid-template-columns: repeat(3, 1fr); gap: 24px; }
+  .shortlist-grid { grid-template-columns: repeat(3, 1fr); }
+  .compare-grid { grid-template-columns: repeat(var(--columns), 1fr); }
   .tile-grid { grid-template-columns: repeat(3, 1fr); }
   .detail-hero { grid-template-columns: 1.25fr 1fr; }
   .detail-photo { aspect-ratio: auto; min-height: 100%; }

@@ -84,7 +84,7 @@ class TestHomepage:
     def test_no_placeholder_links(self, client):
         page = html(client, "/")
         assert 'href="#"' not in page and 'href=""' not in page
-        assert "Shortlist" not in page  # arrives with persistence in Phase 4
+        assert re.search(r'class="shortlist-link[^"]*"\s+href="/shortlist(\?[^"]*)?"', page)  # a real page, not a placeholder
 
 
 # ----------------------------------------------------------------------
