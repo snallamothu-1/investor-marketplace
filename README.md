@@ -8,6 +8,10 @@ and **Buy & Rent**, explains every number, and keeps a shortlist with notes.
 **Repository:** https://github.com/snallamothu-1/investor-marketplace
 **Video walkthrough:** _[add the video URL]_
 
+[![Tests](https://github.com/snallamothu-1/investor-marketplace/actions/workflows/tests.yml/badge.svg)](https://github.com/snallamothu-1/investor-marketplace/actions/workflows/tests.yml)
+The badge shows the automated test run (GitHub Actions) for the latest commit. It is not the
+deployment status: the live app is deployed separately by Vercel.
+
 ## The problem
 Maya receives about 40 listings a week and has ten minutes between meetings to choose the three
 worth a closer look. In a spreadsheet the good deals get buried, and a renovate-and-resell deal is
@@ -104,6 +108,10 @@ RUN_NEON_TESTS=1 python -m pytest tests/test_neon_integration.py -v  # optional 
 | `test_db.py` (11) | SQL is parameterized, transactions commit or roll back, connections close, error text hides the connection string |
 | `test_deployment.py` (11) | Vercel entrypoint, debug off, static files in `public/`, secure cookies, no database contact while browsing |
 | others (12) | Data loading, number formatting, basic routes |
+
+GitHub Actions runs the same suite on every push and pull request
+(`.github/workflows/tests.yml`: Ubuntu, Python 3.13). It uses test-only settings and no secrets, and
+the real Neon check stays skipped there.
 
 The normal suite uses an in-memory fake store and never touches the real database. The optional
 Neon check uses fresh random visitor IDs and deletes only the rows it created.
