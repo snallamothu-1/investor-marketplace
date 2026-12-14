@@ -204,8 +204,8 @@ works from my phone; and the saved records are visible directly in the Neon data
   in the project.
 
 AI log: [docs/AI_LOG.md](docs/AI_LOG.md). Interaction history: [docs/ai-history/](docs/ai-history/).
-The Claude Code transcript is exported from its session log; the ChatGPT record is an edited,
-partial summary; the original ChatGPT and Muse histories are still to be added.
+The Claude Code transcript is exported from its session log; the ChatGPT and Muse records are
+summaries in docs/ai-history/; complete original ChatGPT and Muse transcripts are not included.
 
 ## Known limitations
 - **Estimates in, estimates out.** ARV, repair and rent figures come from the listing; the app

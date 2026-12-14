@@ -34,6 +34,10 @@ identity.
 - Stored records were inspected directly in Neon.
 - The live application was tested on a phone.
 - Claude’s latest reported test run: 235 passed, 1 optional test skipped.
+- GitHub Actions: the Tests workflow passed on commit `f7ca4f5`
+  ([run 49392593005](https://github.com/snallamothu-1/investor-marketplace/actions/runs/49392593005));
+  every step, including "Run tests", succeeded. Its pytest counts are in the run log, which requires
+  signing in to GitHub, and were not checked here.
 
 ## Documentation
 
