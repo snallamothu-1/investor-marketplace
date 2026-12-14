@@ -45,10 +45,39 @@ uses fresh random visitor IDs and deletes only the rows it created.
 |---|---|
 | `DATABASE_URL` | PostgreSQL connection string for the shortlist |
 | `SECRET_KEY` | Signs the session cookie. **Required.** Must stay the same across restarts and redeployments |
+| `SESSION_COOKIE_SECURE` | Optional. `1` forces HTTPS-only cookies outside Vercel |
 
 On a host such as Vercel, set both in the project's environment variables. Use a long random
 `SECRET_KEY` and do not change it: changing it invalidates every visitor's cookie, so every
 existing shortlist becomes unreachable (the rows stay in the database but no one can open them).
+
+## Deploy to Vercel
+BrickWise follows Vercel's [Flask guide](https://vercel.com/docs/frameworks/backend/flask):
+
+| File | Role on Vercel |
+|---|---|
+| `wsgi.py` | Entrypoint: Vercel finds the Flask instance `app = create_app()` here. It never calls `app.run()`, so debug mode is off |
+| `.python-version` | Selects Python 3.13 |
+| `requirements.txt` | Dependencies Vercel installs |
+| `public/static/` | CSS and photos, served by Vercel's CDN at `/static/...` (the same URLs Flask uses locally) |
+| `app/templates/`, `data/` | Bundled with the Python function (templates, listings, photo credits) |
+| `.vercelignore` | Keeps `.env`, `venv/` and tests out of the upload |
+
+Steps:
+1. Import the GitHub repository in Vercel (**Add New → Project**). Vercel detects Flask from
+   `requirements.txt`; no build command or output directory is needed.
+2. Under **Settings → Environment Variables** add, for Production (and Preview if used):
+   - `DATABASE_URL`: the Neon connection string (the same database used locally)
+   - `SECRET_KEY`: a long random value, e.g. from `python -c "import secrets; print(secrets.token_hex(32))"`.
+     Set it once and never change it (see Configuration below).
+3. Deploy. Do **not** run `init-db` as a build step: the Neon table already exists, and
+   neither the build nor any page request creates or changes tables. For a brand-new database,
+   run `flask --app run init-db` once from your machine with that database's `DATABASE_URL`.
+
+Session cookies are marked `Secure` (HTTPS only) on Vercel deployments. Locally, `python run.py`
+and `vercel dev` use plain HTTP, so cookies are not marked Secure there; set
+`SESSION_COOKIE_SECURE=1` to force it. If `SECRET_KEY` is missing, the app refuses to start rather
+than running with an insecure key.
 
 ## Anonymous shortlist: what to expect
 There are no accounts. The first time a visitor saves a property, BrickWise creates a random
@@ -63,8 +92,11 @@ More detail, and the persistence checks performed, are in `docs/PERSISTENCE.md`.
 ## Project layout
 ```
 app/            Flask app: scoring.py (all financial maths), routes.py, shortlist.py, db.py, templates/
-data/           properties.json (original dataset, unchanged)
+data/           properties.json (original dataset, unchanged), image_credits.json (photo licenses)
+public/static/  CSS and photos (served at /static/...)
 db/schema.sql   database schema (version-controlled)
 docs/           image credits, persistence notes
 tests/          pytest suite
+run.py          local development server (debug on)
+wsgi.py         production entrypoint for Vercel (debug off)
 ```

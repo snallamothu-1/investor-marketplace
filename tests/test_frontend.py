@@ -12,7 +12,8 @@ from app.data_loader import load_properties
 from app.images import PLACEHOLDER, assign_photos, credits_markdown, license_counts, license_summary, load_credits
 from app.scoring import FLIP, RENT, analyze_all, recommend
 
-STATIC = Path(__file__).resolve().parent.parent / "app" / "static"
+ROOT = Path(__file__).resolve().parent.parent
+STATIC = ROOT / "public" / "static"
 
 
 def html(client, url):
@@ -187,7 +188,7 @@ class TestPropertyPage:
 
 class TestPhotos:
     def setup_method(self):
-        self.credits = load_credits(STATIC)
+        self.credits = load_credits()
         self.properties = load_properties(DEFAULT_DATA_FILE)
 
     def test_every_credited_photo_exists_and_is_documented(self):
@@ -329,7 +330,7 @@ class TestAssumptionsAndWording:
 
 class TestLicenseCounts:
     def setup_method(self):
-        self.credits = load_credits(STATIC)
+        self.credits = load_credits()
 
     def test_counts_derived_from_credits(self):
         independent = sum(1 for c in self.credits if c["license"].startswith("CC BY-SA "))
@@ -344,6 +345,6 @@ class TestLicenseCounts:
 
     def test_credits_page_and_doc_use_derived_summary(self, client):
         assert f"<strong>{license_summary(self.credits)}.</strong>" in html(client, "/credits")
-        doc = (STATIC.parent.parent / "docs" / "IMAGE_CREDITS.md").read_text(encoding="utf-8")
+        doc = (ROOT / "docs" / "IMAGE_CREDITS.md").read_text(encoding="utf-8")
         assert doc == credits_markdown(self.credits)  # regenerate the doc if this fails
         assert "26 CC BY-SA" not in doc

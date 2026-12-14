@@ -12,7 +12,8 @@ import pytest
 
 os.environ["DATABASE_URL"] = ""
 os.environ["SECRET_KEY"] = "test-only-secret-key"
-os.environ.pop("VERCEL", None)
+for name in ("VERCEL", "VERCEL_ENV", "SESSION_COOKIE_SECURE", "FLASK_DEBUG"):
+    os.environ.pop(name, None)
 
 from app import create_app  # noqa: E402  (must come after the environment is set)
 from tests.fakes import FakeStore  # noqa: E402

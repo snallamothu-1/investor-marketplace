@@ -28,7 +28,7 @@ def _load():
     properties = load_properties(current_app.config["DATA_FILE"])
     analyses = analyze_all(properties)
     options = filter_options(properties)
-    photos = assign_photos(properties, load_credits(current_app.static_folder))
+    photos = assign_photos(properties, load_credits())
     filters, warnings = parse_filters(request.args, options["cities"], options["property_types"])
     return properties, analyses, options, photos, filters, warnings
 
@@ -116,7 +116,7 @@ def property_detail(property_id):
 @main.route("/credits")
 def credits():
     """Photo sources and licenses."""
-    credits = load_credits(current_app.static_folder)
+    credits = load_credits()
     return render_template("credits.html", credits=credits, summary=license_summary(credits),
                            strategy_links=None)
 

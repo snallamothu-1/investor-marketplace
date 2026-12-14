@@ -9,8 +9,9 @@ and were chosen only if their license allows reuse (CC0, public domain, CC BY or
 Each was resized to 960 px wide and recompressed for the web, and is displayed cropped.
 Photos under CC BY-SA remain under the same license.
 
-This file is generated from `app/static/img/properties/credits.json`; the app shows the same
-list at `/credits`. If a photo cannot load, `app/static/img/placeholder.svg` is shown instead.
+This file is generated from `data/image_credits.json`; the app shows the same list at `/credits`.
+The photos are in `public/static/img/properties/` and are served at `/static/img/properties/`.
+If a photo cannot load, `public/static/img/placeholder.svg` is shown instead.
 
 | File | Original | Author | License |
 |---|---|---|---|

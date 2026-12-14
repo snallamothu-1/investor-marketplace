@@ -1,9 +1,13 @@
 """Illustrative property photos.
 
 The dataset has no photographs, so each listing is shown with a licensed
-photo stored locally in app/static/img/properties/. The license, author
-and source of every photo are listed in credits.json next to them and
-shown on the /credits page.
+photo stored locally in public/static/img/properties/ (served at
+/static/img/properties/...). The license, author and source of every photo
+are listed in data/image_credits.json and shown on the /credits page.
+
+credits.json lives in data/, not public/, because the app reads it on every
+page to assign photos: on Vercel, public/ is served by the CDN, while data/
+is bundled with the Python function.
 
 Matching rule: listings are grouped by property type and sorted by ID;
 the first listing of a type gets that type's first photo, the second
@@ -15,7 +19,9 @@ photo, so the card and the analysis page match.
 import json
 from pathlib import Path
 
-PHOTO_FOLDER = "img/properties"
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+CREDITS_FILE = PROJECT_ROOT / "data" / "image_credits.json"
+PHOTO_FOLDER = "img/properties"   # relative to the static folder (public/static)
 PLACEHOLDER = "img/placeholder.svg"
 
 
@@ -24,8 +30,8 @@ def _type_key(value):
     return str(value or "").strip().lower().replace(" ", "-")
 
 
-def load_credits(static_folder):
-    path = Path(static_folder) / PHOTO_FOLDER / "credits.json"
+def load_credits(path=CREDITS_FILE):
+    path = Path(path)
     try:
         with path.open(encoding="utf-8") as file:
             return json.load(file)
@@ -94,8 +100,9 @@ def credits_markdown(credits):
         "and were chosen only if their license allows reuse (CC0, public domain, CC BY or CC BY-SA).",
         "Each was resized to 960 px wide and recompressed for the web, and is displayed cropped.",
         "Photos under CC BY-SA remain under the same license.", "",
-        "This file is generated from `app/static/img/properties/credits.json`; the app shows the same",
-        "list at `/credits`. If a photo cannot load, `app/static/img/placeholder.svg` is shown instead.", "",
+        "This file is generated from `data/image_credits.json`; the app shows the same list at `/credits`.",
+        "The photos are in `public/static/img/properties/` and are served at `/static/img/properties/`.",
+        "If a photo cannot load, `public/static/img/placeholder.svg` is shown instead.", "",
         "| File | Original | Author | License |", "|---|---|---|---|",
     ]
     for c in credits:
@@ -106,6 +113,5 @@ def credits_markdown(credits):
 
 
 def write_credits_doc():
-    root = Path(__file__).resolve().parent
-    credits = load_credits(root / "static")
-    (root.parent / "docs" / "IMAGE_CREDITS.md").write_text(credits_markdown(credits), encoding="utf-8")
+    credits = load_credits()
+    (PROJECT_ROOT / "docs" / "IMAGE_CREDITS.md").write_text(credits_markdown(credits), encoding="utf-8")

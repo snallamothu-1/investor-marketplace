@@ -1,0 +1,13 @@
+# Files that are never uploaded to Vercel.
+# Secrets: set DATABASE_URL and SECRET_KEY in the Vercel dashboard instead.
+.env
+.env.*
+!.env.example
+# Local-only files
+venv/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.DS_Store
+tests/

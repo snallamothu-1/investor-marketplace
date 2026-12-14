@@ -10,6 +10,11 @@ project's .env file; on a host such as Vercel they are set in its dashboard.
                   Keep it the same across restarts and redeployments, or every
                   visitor's cookie becomes invalid and their shortlist is lost.
     DATABASE_URL  PostgreSQL connection string for the shortlist.
+    SESSION_COOKIE_SECURE=1  force HTTPS-only cookies outside Vercel (optional).
+
+CSS and images live in public/static/. Vercel's CDN serves the public/ folder
+directly (so public/static/css/style.css is /static/css/style.css), and Flask is
+pointed at the same folder so the URLs are identical when running locally.
 """
 
 import os
@@ -25,6 +30,19 @@ from app.formatting import format_currency, format_number, format_percent
 # Project root = the folder that contains this "app" package.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_DATA_FILE = PROJECT_ROOT / "data" / "properties.json"
+STATIC_FOLDER = PROJECT_ROOT / "public" / "static"
+
+
+def secure_cookies_wanted(environ=os.environ):
+    """True when session cookies must only travel over HTTPS.
+
+    Vercel sets VERCEL=1 and VERCEL_ENV (production, preview or development).
+    Deployments are HTTPS-only, so cookies are Secure there; `vercel dev` and
+    `python run.py` use plain http://localhost, so they are not.
+    """
+    if environ.get("SESSION_COOKIE_SECURE") == "1":
+        return True
+    return bool(environ.get("VERCEL")) and environ.get("VERCEL_ENV") != "development"
 
 
 def create_app(data_file=None, store=None, config=None):
@@ -37,15 +55,14 @@ def create_app(data_file=None, store=None, config=None):
     # Variables already set in the environment win over .env (override=False).
     load_dotenv(PROJECT_ROOT / ".env", override=False)
 
-    app = Flask(__name__)
+    app = Flask(__name__, static_folder=str(STATIC_FOLDER), static_url_path="/static")
     app.config.update(
         DATA_FILE=Path(data_file) if data_file else DEFAULT_DATA_FILE,
         SECRET_KEY=os.environ.get("SECRET_KEY", ""),
         PERMANENT_SESSION_LIFETIME=timedelta(days=365),
         SESSION_COOKIE_HTTPONLY=True,
         SESSION_COOKIE_SAMESITE="Lax",
-        # Secure cookies need HTTPS: on for Vercel, off for http://127.0.0.1 unless asked for.
-        SESSION_COOKIE_SECURE=bool(os.environ.get("VERCEL")) or os.environ.get("SESSION_COOKIE_SECURE") == "1",
+        SESSION_COOKIE_SECURE=secure_cookies_wanted(),
     )
     app.config.update(config or {})
     if not app.config["SECRET_KEY"]:
