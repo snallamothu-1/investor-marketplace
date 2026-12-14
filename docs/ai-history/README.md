@@ -13,7 +13,7 @@ See the [AI log](../AI_LOG.md) for an overview of the process.
 |---|---|---|
 | ChatGPT | Planning, explanations, review, deployment guidance, and live-site verification | [Conversation summary](chatgpt-summary.md) |
 | Claude Code in VS Code | Implementation, tests, debugging, deployment configuration, and documentation | [Conversation transcript](claude-code-transcript.md) |
-| Muse | Early planning and post-deployment live-app review | Selected findings are described in the AI log and ChatGPT conversation summary |
+| Muse | Early planning and post-deployment live-app review | [Conversation summary](muse-summary.md) |
 
 ## ChatGPT
 
@@ -30,8 +30,11 @@ abbreviated tool activity. Full command outputs and screenshots are omitted.
 Muse supported early planning and reviewed the deployed application.
 No Muse-generated implementation was used in the submitted project.
 
+`muse-summary.md` summarizes selected Muse interactions. It is a summary,
+not a verbatim transcript; the original Muse conversation is not included.
+
 ## Record coverage
 
-The available records include a Claude Code transcript and a ChatGPT
-conversation summary. Complete original ChatGPT and Muse histories are
-not included.
+The available records include a Claude Code transcript, a ChatGPT
+conversation summary, and a Muse conversation summary. Complete original
+ChatGPT and Muse conversations are not included.

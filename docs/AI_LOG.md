@@ -66,5 +66,6 @@ claims, and deployment results need evidence beyond the generating model's own a
 
 - **Claude Code:** [Conversation transcript](ai-history/claude-code-transcript.md)
 - **ChatGPT:** [Conversation summary](ai-history/chatgpt-summary.md)
-- **Muse:** Planning and live-review findings are covered in this log and the ChatGPT conversation summary.
+- **Muse:** [Conversation summary](ai-history/muse-summary.md) (summary available; the original
+  conversation is not included)
 
