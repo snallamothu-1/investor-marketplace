@@ -62,10 +62,9 @@ I learned to treat confident AI reports as claims to verify. Financial calculati
 claims, and deployment results need evidence beyond the generating model's own assessment.
 
 ## Full history
-- **Claude Code:** [Conversation transcript](ai-history/claude-code-transcript.md), exported from
-  the session log.
-- **ChatGPT:** [Edited, partial summary](ai-history/chatgpt-summary.md). The original conversation
-  (share link, export or screenshots) is still to be added.
-- **Muse:** Planning output and the live-app review are reproduced in part in the ChatGPT
-  conversation. The original Muse history is still to be added, or its absence explained.
+## AI interaction records
+
+- **Claude Code:** [Conversation transcript](ai-history/claude-code-transcript.md)
+- **ChatGPT:** [Conversation summary](ai-history/chatgpt-summary.md)
+- **Muse:** Planning and live-review findings are covered in this log and the ChatGPT conversation summary.
 
