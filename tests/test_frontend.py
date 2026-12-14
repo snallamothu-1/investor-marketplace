@@ -348,3 +348,15 @@ class TestLicenseCounts:
         doc = (ROOT / "docs" / "IMAGE_CREDITS.md").read_text(encoding="utf-8")
         assert doc == credits_markdown(self.credits)  # regenerate the doc if this fails
         assert "26 CC BY-SA" not in doc
+
+
+def test_price_filter_says_it_filters_list_price(client):
+    page = html(client, "/")
+    assert '<label for="max_price">Max list price ($)</label>' in page
+
+
+def test_shortlist_explains_database_storage_linked_to_browser(client):
+    page = html(client, "/shortlist")
+    assert "Your shortlist is stored in our database and linked to this browser." in page
+    assert "Clearing cookies or using another browser starts a separate shortlist." in page
+    assert "Saved in this browser" not in page

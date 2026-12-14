@@ -47,4 +47,14 @@ and never rotate it casually.
 | Flask restart: saved a listing and a note through the web forms, stopped Flask, started it again, reloaded the shortlist with the same cookie | Listing and note still present; a request without the cookie saw an empty shortlist |
 | Cleanup after the restart and screenshot checks | Test rows removed through the app's Remove button; table back to 0 rows |
 
-**Not yet tested:** persistence across a Vercel redeployment. That will be checked after deployment.
+## Checks on the live deployment
+| Check | Who | Result |
+|---|---|---|
+| Saved a property and a note on https://investor-marketplace-eta.vercel.app/, then refreshed | ChatGPT, in its own browser session | Both still present |
+| Saved 754 Mesquite Dr with the note "ask contractor for bid", redeployed on Vercel, reopened the Shortlist in the same browser | Me | Property and note both still present |
+| Opened the live app on my phone and saved a property | Me | Saved successfully |
+| Inspected the `shortlist_items` table in the Neon SQL Editor (read-only query) | Me | Saved shortlist records are present in Postgres |
+| Read-only requests to the live site (no saves) | Claude Code, 14 Dec 2026 | Pages, CSS and photos returned 200; session cookie `Secure; HttpOnly; SameSite=Lax`; HTTPS enforced (HSTS) |
+
+Earlier, before the app used the database, Claude Code ran a separate connection test against Neon
+(`SELECT 1` with a 10-second timeout): it succeeded, and the connection used SSL.
