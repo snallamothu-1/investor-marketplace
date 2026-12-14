@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Photo credits – BrickWise{% endblock %}
+{% block content %}
+<a class="back-link" href="{{ url_for('main.index') }}">← Back to marketplace</a>
+<h1>Photo credits</h1>
+<p class="subtitle">The listings are synthetic and have no real photos. Each listing is shown with an
+  illustrative photo of a similar type of home from Wikimedia Commons. The photos do not show the
+  listed properties. They were resized and recompressed for the web and are displayed cropped.</p>
+<p class="license-summary"><strong>{{ summary }}.</strong> Counted from credits.json.</p>
+<div class="card panel table-wrap">
+  <table class="credits">
+    <thead><tr><th scope="col">File</th><th scope="col">Original</th><th scope="col">Author</th><th scope="col">License</th></tr></thead>
+    <tbody>
+    {% for c in credits %}
+      <tr>
+        <td>{{ c.file }}</td>
+        <td><a href="{{ c.source_url }}" rel="noopener">{{ c.title }}</a></td>
+        <td>{{ c.author }}</td>
+        <td>{% if c.license_url %}<a href="{{ c.license_url }}" rel="noopener license">{{ c.license }}</a>{% else %}{{ c.license }}{% endif %}</td>
+      </tr>
+    {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

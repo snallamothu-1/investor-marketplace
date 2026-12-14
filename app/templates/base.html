@@ -1,3 +1,5 @@
+{% from "macros.html" import icon %}
+{% set active = filters.strategy if filters is defined else None %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -7,15 +9,33 @@
   <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
 </head>
 <body>
-  <header class="site-header">
-    <div class="container">
-      <h1 class="brand">BrickWise</h1>
-      <p class="tagline">Investor Marketplace</p>
+  <header class="navbar">
+    <div class="container navbar-inner">
+      <a class="brand" href="{{ url_for('main.index') }}">
+        {{ icon("logo", "brand-icon") }}
+        <span>BrickWise</span>
+      </a>
+      <nav class="strategy-switch" aria-label="Investment strategy">
+        <span class="strategy-label">Strategy:</span>
+        {% for key, label in STRATEGY_LABELS.items() %}
+          <a class="toggle {{ 'is-active' if key == active }}"
+             href="{{ strategy_links[key] if strategy_links else url_for('main.index', strategy=key) }}"
+             {% if key == active %}aria-current="page"{% endif %}>{{ label }}</a>
+        {% endfor %}
+      </nav>
     </div>
   </header>
 
-  <main class="container">
+  <main class="container page">
     {% block content %}{% endblock %}
   </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <p><em>Illustrative photos · Synthetic listings.</em> Photos show similar homes, not the listed properties.
+         <a href="{{ url_for('main.credits') }}">Photo credits</a></p>
+      <p>Estimates only, before income tax. Verify every figure before making an offer.</p>
+    </div>
+  </footer>
 </body>
 </html>

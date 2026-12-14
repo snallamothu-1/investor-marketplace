@@ -9,7 +9,7 @@ from pathlib import Path
 
 from flask import Flask
 
-from app.formatting import format_currency, format_number
+from app.formatting import format_currency, format_number, format_percent
 
 # Project root = the folder that contains this "app" package.
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
@@ -26,6 +26,10 @@ def create_app(data_file=None):
     # Make the number formatters available inside HTML templates.
     app.jinja_env.filters["currency"] = format_currency
     app.jinja_env.filters["number"] = format_number
+    app.jinja_env.filters["percent"] = format_percent
+
+    from app.scoring import format_rate
+    app.jinja_env.filters["rate"] = format_rate
 
     from app.routes import main
     app.register_blueprint(main)

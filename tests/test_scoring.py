@@ -30,7 +30,10 @@ from app.scoring import (
     rank_flips,
     rank_rentals,
     recommend,
+    rent_checklist,
+    flip_checklist,
     summarize_risks,
+    what_if_scenarios,
 )
 
 
@@ -363,7 +366,7 @@ class TestRecommendations:
         assert "$50,000" in rec.expected_return
         assert "$25,200" in rec.why_selected          # profit with both stresses
         assert "$146,809" in rec.main_risk            # break-even resale, no flags
-        assert any("$44,000" in v for v in rec.verify)  # profit with +20% repairs
+        assert any("leaves a $44,000 profit" in v for v in rec.verify)  # +20% repairs
 
     def test_rent_explanation_built_from_numbers(self):
         rec = recommend(analyze_all([listing()]), RENT)[0]
@@ -583,3 +586,46 @@ class TestRiskSummary:
         # P019 is the one listing in two categories: losing flip + high rent per sq ft.
         assert s.multi_flag_properties == {"P019": 2}
         assert len(s.clean_properties) == 7
+
+
+# ----------------------------------------------------------------------
+# Page helpers: what-if scenarios and checklists
+# ----------------------------------------------------------------------
+
+class TestPageHelpers:
+    def test_what_if_scenarios_reuse_calculated_values(self):
+        rows = what_if_scenarios(analyze_property(listing()))
+        flip = [(r.label, r.value, r.change) for r in rows if r.strategy == FLIP]
+        assert flip == [
+            ("Original estimate", pytest.approx(50_000), 0),
+            ("Renovation costs +20%", pytest.approx(44_000), pytest.approx(-6_000)),
+            ("Resale value -10%", pytest.approx(31_200), pytest.approx(-18_800)),
+            ("Both: repairs +20% and resale -10%", pytest.approx(25_200), pytest.approx(-24_800)),
+        ]
+        rent = [r for r in rows if r.strategy == RENT]
+        assert rent[0].value == pytest.approx(11_115)
+        # 10% lower rent: 11,115 x 0.9 = 10,003.50
+        assert rent[1].label == "Rental income -10%"
+        assert rent[1].value == pytest.approx(10_003.5)
+        assert rent[1].net_yield == pytest.approx(10_003.5 / 132_000)
+
+    def test_what_if_skips_invalid_strategy(self):
+        rows = what_if_scenarios(analyze_property(listing(arv=None)))
+        assert {r.strategy for r in rows} == {RENT}
+
+    def test_checklists_for_any_listing(self):
+        loss = analyze_property(listing(price=200_000, arv=210_000, repairs=10_000, status="Pending"))
+        items = flip_checklist(loss)
+        assert items[0].startswith("Ask the agent whether the Pending sale")
+        # repairs +20%: 210,000 x 0.94 - 222,000 = -24,600
+        assert any("leaves a $24,600 loss" in i for i in items)
+        assert "lower rent the net yield" in " ".join(rent_checklist(loss))
+
+    def test_checklist_when_figures_missing(self):
+        bad = analyze_property(listing(price=None))
+        assert "List price is missing" in flip_checklist(bad)[0]
+        assert "List price is missing" in rent_checklist(bad)[0]
+
+    def test_rent_drop_noi_follows_custom_rate(self):
+        r = calculate_rent(100_000, 1_500, 30_000, RentAssumptions(rent_drop_rate=0.25))
+        assert r.noi_rent_down == pytest.approx(11_115 * 0.75)

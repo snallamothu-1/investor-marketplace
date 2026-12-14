@@ -1,38 +1,90 @@
 {% extends "base.html" %}
+{% from "macros.html" import icon, recommendation_card, listing_tile with context %}
+{% set label = STRATEGY_LABELS[filters.strategy] %}
 
 {% block content %}
-<section class="summary">
-  <h2>This week's listings</h2>
-  <p class="count">{{ properties|length }} {{ "property" if properties|length == 1 else "properties" }}</p>
+<section class="hero">
+  <div>
+    <h1>Top 3 Opportunities</h1>
+    <p class="subtitle">{{ subtitle }}</p>
+  </div>
 </section>
 
-{% if properties %}
-<ul class="listing-grid">
-  {% for p in properties %}
-  <li class="card">
-    <div class="card-top">
-      <span class="listing-id">{{ p.id or "—" }}</span>
-      {% if p.status %}<span class="status status-{{ p.status|lower }}">{{ p.status }}</span>{% endif %}
-    </div>
+<form class="filters card" method="get" action="{{ url_for('main.index') }}" aria-label="Filter listings">
+  <input type="hidden" name="strategy" value="{{ filters.strategy }}">
+  <div class="field">
+    <label for="city">City</label>
+    <select id="city" name="city">
+      <option value="">All cities</option>
+      {% for c in options.cities %}<option value="{{ c }}" {{ 'selected' if c == filters.city }}>{{ c }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="type">Property type</label>
+    <select id="type" name="type">
+      <option value="">All types</option>
+      {% for t in options.property_types %}<option value="{{ t }}" {{ 'selected' if t == filters.property_type }}>{{ t }}</option>{% endfor %}
+    </select>
+  </div>
+  <div class="field">
+    <label for="max_price">Max price ($)</label>
+    <input id="max_price" name="max_price" type="number" min="0" step="any" inputmode="numeric"
+           placeholder="Any" value="{{ filters.form_value('max_price') }}">
+  </div>
+  <div class="field">
+    <label for="max_repairs">Max repairs ($)</label>
+    <input id="max_repairs" name="max_repairs" type="number" min="0" step="any" inputmode="numeric"
+           placeholder="Any" value="{{ filters.form_value('max_repairs') }}">
+  </div>
+  <div class="field">
+    <label for="min_return">Min {{ 'return' if filters.strategy == FLIP else 'net yield' }} (%)</label>
+    <input id="min_return" name="min_return" type="number" step="any" inputmode="decimal"
+           placeholder="Any" value="{{ filters.form_value('min_return') }}">
+  </div>
+  <div class="field field-actions">
+    <button class="button button-primary" type="submit">Apply filters</button>
+    <a class="button button-ghost" href="{{ url_for('main.index', strategy=filters.strategy) }}">Reset</a>
+  </div>
+</form>
 
-    <h3 class="address">{{ p.address or "Address missing" }}</h3>
-    <p class="city">{{ p.city or "—" }}{% if p.state %}, {{ p.state }}{% endif %}</p>
+{% for w in warnings %}
+  <p class="notice notice-warning" role="alert">{{ icon("warning") }}{{ w }}</p>
+{% endfor %}
 
-    <p class="price">{{ p.list_price|currency }}</p>
+{% if not listings %}
+  <p class="notice notice-info">{{ icon("info") }}No properties match your filters.
+    <a href="{{ url_for('main.index', strategy=filters.strategy) }}">Reset filters</a> to see all {{ total }} listings.</p>
+{% elif not recommendations %}
+  <p class="notice notice-info">{{ icon("info") }}None of the {{ listings|length }} matching {{ 'property qualifies' if listings|length == 1 else 'properties qualify' }} for {{ label }}.
+    Listings are left out when they are Pending, lose money or have missing figures.</p>
+{% elif qualifying < 3 %}
+  <p class="notice notice-info">{{ icon("info") }}Only {{ qualifying }} {{ 'property qualifies' if qualifying == 1 else 'properties qualify' }}
+    for {{ label }} with these filters. Listings are left out when they are Pending, lose money or have missing figures.</p>
+{% endif %}
 
-    <p class="specs">
-      {{ p.beds|number }} bd · {{ p.baths|number }} ba · {{ p.sqft|number }} sqft
-    </p>
-
-    <dl class="numbers">
-      <div><dt>Est. repairs</dt><dd>{{ p.repair_estimate|currency }}</dd></div>
-      <div><dt>ARV</dt><dd>{{ p.arv_estimate|currency }}</dd></div>
-      <div><dt>Rent / month</dt><dd>{{ p.rent_estimate_monthly|currency }}</dd></div>
-    </dl>
-  </li>
+{% if recommendations %}
+<section class="rec-grid" aria-label="Top {{ label }} recommendations">
+  {% for rec in recommendations %}
+    {{ recommendation_card(rec, photos.get(rec.analysis.id),
+         url_for('main.property_detail', property_id=rec.analysis.id, **filters.as_args())) }}
   {% endfor %}
-</ul>
-{% else %}
-<p class="empty">No listings found.</p>
+</section>
+{% endif %}
+
+{% if listings %}
+<section class="all-listings">
+  <div class="section-head">
+    <h2>{{ 'Matching properties' if filters.is_filtered else 'All properties' }}</h2>
+    <p class="count">{{ listings|length }} {{ "property" if listings|length == 1 else "properties" }}</p>
+  </div>
+  <p class="section-note">Sorted by {{ label }} return. Pending listings stay visible but are never recommended.</p>
+  <div class="tile-grid">
+    {% for a in listings %}
+      {{ listing_tile(a, filters.strategy, photos.get(a.id),
+           url_for('main.property_detail', property_id=a.id, **filters.as_args()),
+           exclusion_reasons(a, filters.strategy)) }}
+    {% endfor %}
+  </div>
+</section>
 {% endif %}
 {% endblock %}

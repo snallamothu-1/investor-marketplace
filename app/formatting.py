@@ -27,3 +27,10 @@ def format_number(value):
     if float(value).is_integer():
         return f"{int(value):,}"
     return f"{value:,}"
+
+
+def format_percent(value):
+    """0.51651 -> '51.7%' (a calculated result shown with one decimal)."""
+    if not _is_number(value):
+        return MISSING
+    return f"{value * 100:.1f}%"

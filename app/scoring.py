@@ -159,6 +159,7 @@ class RentResult:
     acquisition_costs: float
     total_investment: float
     net_yield: float
+    noi_rent_down: float
     net_yield_rent_down: float
 
 
@@ -308,6 +309,7 @@ def calculate_rent(price, monthly_rent, repairs, a=DEFAULT_RENT):
         total_investment=total_investment,
         net_yield=net_yield,
         # NOI is proportional to rent, so a 10% rent drop is a 10% NOI drop.
+        noi_rent_down=noi * (1 - a.rent_drop_rate),
         net_yield_rent_down=net_yield * (1 - a.rent_drop_rate),
     )
 
@@ -324,6 +326,9 @@ def _pct(value):
 def _rate(value):
     """An assumption or threshold, no trailing zeros: 0.35 -> '35%', 0.015 -> '1.5%'."""
     return f"{value * 100:.2f}".rstrip("0").rstrip(".") + "%"
+
+
+format_rate = _rate  # public name, used by the page templates' helpers
 
 
 def find_risks(prop, flip, rent, flip_errors, rent_errors, t=DEFAULT_THRESHOLDS, flip_a=DEFAULT_FLIP):
@@ -487,22 +492,40 @@ def _explain_flip(rank, analysis, total_qualifying):
 
     fallback = (f"Profit depends on the {format_currency(f.arv)} resale estimate: selling below "
                 f"{format_currency(f.break_even_resale)} (more than {_pct(cushion)} under the estimate) loses money.")
+    return why, expected, _main_risk(analysis, FLIP, fallback), flip_checklist(analysis)
 
+
+def _outcome(amount):
+    """'a $5,000 profit', 'a $2,600 loss' or 'about break-even'."""
+    status = profit_status(amount)
+    if status == BREAK_EVEN:
+        return "about break-even"
+    return f"a {format_currency(abs(amount))} {'profit' if status == PROFIT else 'loss'}"
+
+
+def flip_checklist(analysis):
+    """What Maya should verify before pursuing this listing as a flip."""
+    f, a = analysis.flip, analysis.flip_assumptions
+    if f is None:
+        return ["Fill in the missing or invalid figures before judging this flip: "
+                + "; ".join(analysis.flip_errors) + "."]
+    up = _rate(a.repair_overrun_rate)
     verify = [
         f"Get contractor bids for the {format_currency(f.repairs)} repair estimate; "
-        f"a {up} overrun leaves {format_currency(f.profit_repairs_up)} profit.",
+        f"a {up} overrun leaves {_outcome(f.profit_repairs_up)}.",
         f"Confirm the {format_currency(f.arv)} resale value with recent comparable sales; "
         f"break-even resale is {format_currency(f.break_even_resale)}.",
         f"Confirm the property can be renovated and sold within {a.holding_months} months at about "
         f"{format_currency(a.monthly_holding_cost)} a month in holding costs.",
     ]
-    return why, expected, _main_risk(analysis, FLIP, fallback), verify
+    if analysis.is_pending:
+        verify.insert(0, "Ask the agent whether the Pending sale could still fall through.")
+    return verify
 
 
 def _explain_rent(rank, analysis, total_qualifying):
     r, a = analysis.rent, analysis.rent_assumptions
-    city = analysis.property.get("city") or "the area"
-    drop = f"{_rate(a.rent_drop_rate)}"
+    drop = _rate(a.rent_drop_rate)
 
     why = (f"Ranked #{rank} of {total_qualifying} qualifying rentals by net yield: "
            f"{_pct(r.net_yield)} ({format_currency(r.noi)} net operating income a year on "
@@ -513,7 +536,17 @@ def _explain_rent(rank, analysis, total_qualifying):
 
     fallback = (f"Income rests on an unverified {format_currency(r.monthly_rent)}/month rent estimate; "
                 f"{drop} lower rent cuts net yield to {_pct(r.net_yield_rent_down)}.")
+    return why, expected, _main_risk(analysis, RENT, fallback), rent_checklist(analysis)
 
+
+def rent_checklist(analysis):
+    """What Maya should verify before pursuing this listing as a rental."""
+    r, a = analysis.rent, analysis.rent_assumptions
+    if r is None:
+        return ["Fill in the missing or invalid figures before judging this rental: "
+                + "; ".join(analysis.rent_errors) + "."]
+    city = analysis.property.get("city") or "the area"
+    drop = _rate(a.rent_drop_rate)
     verify = [
         f"Check the {format_currency(r.monthly_rent)}/month rent against comparable rentals in {city}; "
         f"at {drop} lower rent the net yield is {_pct(r.net_yield_rent_down)}.",
@@ -522,7 +555,9 @@ def _explain_rent(rank, analysis, total_qualifying):
         f"Confirm the {format_currency(r.repairs)} repair estimate; it is part of the "
         f"{format_currency(r.total_investment)} total investment.",
     ]
-    return why, expected, _main_risk(analysis, RENT, fallback), verify
+    if analysis.is_pending:
+        verify.insert(0, "Ask the agent whether the Pending sale could still fall through.")
+    return verify
 
 
 def recommend(analyses, strategy, limit=3):
@@ -585,3 +620,40 @@ def summarize_risks(analyses):
         multi_flag_properties={i: n for i, n in sorted(per_property.items()) if n > 1},
         clean_properties=sorted(a.id for a in analyses if not a.risks),
     )
+
+
+# ----------------------------------------------------------------------
+# What-if scenarios (for the property page)
+# ----------------------------------------------------------------------
+
+@dataclass(frozen=True)
+class Scenario:
+    label: str
+    strategy: str              # FLIP or RENT
+    value: float               # flip: net profit; rent: annual NOI
+    change: float              # value minus the original estimate
+    net_yield: float | None = None   # rent scenarios only
+
+
+def what_if_scenarios(analysis):
+    """Original estimate and adverse scenarios, using numbers already calculated.
+
+    Returns [] for a strategy whose inputs are invalid.
+    """
+    rows = []
+    f, fa = analysis.flip, analysis.flip_assumptions
+    if f:
+        up, down = _rate(fa.repair_overrun_rate), _rate(fa.resale_drop_rate)
+        for label, value in [
+            ("Original estimate", f.net_profit),
+            (f"Renovation costs +{up}", f.profit_repairs_up),
+            (f"Resale value -{down}", f.profit_resale_down),
+            (f"Both: repairs +{up} and resale -{down}", f.profit_both_stressed),
+        ]:
+            rows.append(Scenario(label, FLIP, value, value - f.net_profit))
+    r, ra = analysis.rent, analysis.rent_assumptions
+    if r:
+        rows.append(Scenario("Original estimate", RENT, r.noi, 0.0, r.net_yield))
+        rows.append(Scenario(f"Rental income -{_rate(ra.rent_drop_rate)}", RENT,
+                             r.noi_rent_down, r.noi_rent_down - r.noi, r.net_yield_rent_down))
+    return rows

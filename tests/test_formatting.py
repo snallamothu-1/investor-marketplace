@@ -1,4 +1,4 @@
-from app.formatting import MISSING, format_currency, format_number
+from app.formatting import MISSING, format_currency, format_number, format_percent
 
 
 def test_format_currency():
@@ -22,3 +22,9 @@ def test_missing_or_bad_values_show_dash():
     for bad in (None, "", "abc", True):
         assert format_currency(bad) == MISSING
         assert format_number(bad) == MISSING
+
+
+def test_format_percent():
+    assert format_percent(0.51651) == "51.7%"
+    assert format_percent(-0.161) == "-16.1%"
+    assert format_percent(None) == MISSING

@@ -1,0 +1,203 @@
+{% extends "base.html" %}
+{% from "macros.html" import icon, photo as photo_img, photo_label, specs, status_badge, metric with context %}
+{% set fa, ra = a.flip_assumptions, a.rent_assumptions %}
+
+{% block title %}{{ p.address or "Property" }} – BrickWise{% endblock %}
+
+{# ---------- One block per strategy; the page loops over them in strategy_order ---------- #}
+
+{% macro breakdown(key) %}
+  {% if key == FLIP %}
+  <div class="card panel" data-strategy="flip">
+    <h3>Fix &amp; Flip</h3>
+    {% if a.flip %}{% set f = a.flip %}
+    <table class="ledger">
+      <tr><th scope="row">Purchase price</th><td>{{ f.purchase_price|currency }}</td></tr>
+      <tr><th scope="row">+ Acquisition costs ({{ fa.acquisition_cost_rate|rate }})</th><td>{{ f.acquisition_costs|currency }}</td></tr>
+      <tr><th scope="row">+ Repairs</th><td>{{ f.repairs|currency }}</td></tr>
+      <tr><th scope="row">+ Holding ({{ fa.holding_months }} mo × {{ fa.monthly_holding_cost|currency }})</th><td>{{ f.holding_costs|currency }}</td></tr>
+      <tr class="total"><th scope="row">= Total project cost</th><td>{{ f.total_project_cost|currency }}</td></tr>
+      <tr><th scope="row">Resale value (ARV)</th><td>{{ f.arv|currency }}</td></tr>
+      <tr><th scope="row">− Selling costs ({{ fa.selling_cost_rate|rate }})</th><td>{{ f.selling_costs|currency }}</td></tr>
+      <tr class="total"><th scope="row">= Net profit (before tax)</th><td class="tone-{{ tone(f.net_profit) }}">{{ f.net_profit|currency }}</td></tr>
+      <tr><th scope="row">Return on cost ({{ fa.holding_months }} mo, not annualized)</th><td class="tone-{{ tone(f.net_profit) }}">{{ f.return_on_cost|percent }}</td></tr>
+      <tr><th scope="row">Break-even resale price</th><td>{{ f.break_even_resale|currency }}</td></tr>
+    </table>
+    {% else %}
+      <p class="notice notice-warning">{{ icon("warning") }}Cannot calculate: {{ a.flip_errors|join("; ") }}.</p>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="card panel" data-strategy="rent">
+    <h3>Buy &amp; Rent</h3>
+    {% if a.rent %}{% set r = a.rent %}
+    <table class="ledger">
+      <tr><th scope="row">Annual gross rent ({{ r.monthly_rent|currency }} × 12)</th><td>{{ r.annual_gross_rent|currency }}</td></tr>
+      <tr><th scope="row">− Vacancy ({{ ra.vacancy_rate|rate }})</th><td>{{ r.vacancy_loss|currency }}</td></tr>
+      <tr class="total"><th scope="row">= Collected rent</th><td>{{ r.effective_rent|currency }}</td></tr>
+      <tr><th scope="row">− Operating expenses ({{ ra.operating_expense_rate|rate }})</th><td>{{ r.operating_expenses|currency }}</td></tr>
+      <tr class="total"><th scope="row">= Net operating income (NOI)</th><td class="tone-{{ tone(r.noi) }}">{{ r.noi|currency }}</td></tr>
+      <tr><th scope="row">Purchase price</th><td>{{ r.purchase_price|currency }}</td></tr>
+      <tr><th scope="row">+ Acquisition costs ({{ ra.acquisition_cost_rate|rate }})</th><td>{{ r.acquisition_costs|currency }}</td></tr>
+      <tr><th scope="row">+ Repairs</th><td>{{ r.repairs|currency }}</td></tr>
+      <tr class="total"><th scope="row">= Total investment</th><td>{{ r.total_investment|currency }}</td></tr>
+      <tr><th scope="row">Gross yield on price</th><td>{{ r.gross_yield|percent }}</td></tr>
+      <tr><th scope="row">Net yield on total investment (annual)</th><td class="tone-{{ tone(r.noi) }}">{{ r.net_yield|percent }}</td></tr>
+    </table>
+    {% else %}
+      <p class="notice notice-warning">{{ icon("warning") }}Cannot calculate: {{ a.rent_errors|join("; ") }}.</p>
+    {% endif %}
+  </div>
+  {% endif %}
+{% endmacro %}
+
+{% macro what_if(key) %}
+  {% set rows = flip_scenarios if key == FLIP else rent_scenarios %}
+  <div class="card panel" data-strategy="{{ key }}">
+    <h3>{{ "Fix & Flip: net profit" if key == FLIP else "Buy & Rent: annual NOI" }}</h3>
+    {% if rows %}
+    <table class="scenarios">
+      <thead><tr>
+        <th scope="col">Scenario</th>
+        <th scope="col">{{ "Net profit" if key == FLIP else "NOI" }}</th>
+        <th scope="col">{{ "Change" if key == FLIP else "Net yield" }}</th>
+      </tr></thead>
+      <tbody>
+      {% for s, width in rows %}
+        <tr>
+          <th scope="row">{{ s.label }}
+            <span class="bar"><span class="bar-fill tone-bg-{{ tone(s.value) }}" style="width: {{ '%.1f'|format(width) }}%"></span></span>
+          </th>
+          <td class="tone-{{ tone(s.value) }}">{{ s.value|currency }}</td>
+          {% if key == FLIP %}
+            <td>{{ "—" if loop.first else s.change|currency }}</td>
+          {% else %}
+            <td>{{ s.net_yield|percent }}</td>
+          {% endif %}
+        </tr>
+      {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+      <p class="muted">Not available: {{ "flip" if key == FLIP else "rental" }} figures are missing or invalid.</p>
+    {% endif %}
+  </div>
+{% endmacro %}
+
+{% block content %}
+<a class="back-link" href="{{ back_url }}">{{ icon("arrow-left") }} Back to marketplace</a>
+
+{% for w in warnings %}
+  <p class="notice notice-warning" role="alert">{{ icon("warning") }}{{ w }}</p>
+{% endfor %}
+
+<section class="detail-hero card">
+  <div class="detail-photo">
+    {{ photo_img(photo, "Illustrative photo of a " ~ (p.property_type or "home")|lower, lazy=False) }}
+    {{ photo_label() }}
+  </div>
+  <div class="detail-summary">
+    <div class="detail-top">{{ status_badge(p) }}<span class="listing-id">Listing {{ a.id or "—" }}</span></div>
+    <h1>{{ p.address or "Address missing" }}</h1>
+    <p class="card-city">{{ icon("pin") }}{{ p.city or "—" }}{% if p.state %}, {{ p.state }}{% endif %} {{ p.zip or "" }}</p>
+    <p class="detail-price">{{ p.list_price|currency }} <span>list price</span></p>
+    {{ specs(p) }}
+    <dl class="facts">
+      <div><dt>Type</dt><dd>{{ p.property_type or "—" }}</dd></div>
+      <div><dt>Year built</dt><dd>{{ p.year_built or "—" }}</dd></div>
+      <div><dt>Lot</dt><dd>{{ p.lot_sqft|number }} sqft</dd></div>
+      <div><dt>Days listed</dt><dd>{{ p.days_listed|number }}</dd></div>
+      <div><dt>Repair estimate</dt><dd>{{ p.repair_estimate|currency }}</dd></div>
+      <div><dt>ARV estimate</dt><dd>{{ p.arv_estimate|currency }}</dd></div>
+      <div><dt>Rent estimate</dt><dd>{{ p.rent_estimate_monthly|currency }}/mo</dd></div>
+      <div><dt>Source</dt><dd>{{ p.source or "—" }}</dd></div>
+    </dl>
+    {% if a.is_pending %}
+      <p class="notice notice-warning">{{ icon("warning") }}This listing is Pending. It is shown for reference but never recommended.</p>
+    {% endif %}
+  </div>
+</section>
+
+<h2 class="section-title">Strategy comparison</h2>
+<section class="compare">
+  {% for key in strategy_order %}
+  {% set m1, m2, m3 = card_metrics(a, key) %}
+  {% set s = standing[key] %}
+  <div class="card compare-card {{ 'is-selected' if key == filters.strategy }}" data-strategy="{{ key }}">
+    <h3>{{ STRATEGY_LABELS[key] }}{% if key == filters.strategy %} <span class="selected-tag">Selected</span>{% endif %}</h3>
+    <div class="metric-pair">{{ metric(m1, "metric-primary") }}{{ metric(m2) }}</div>
+    <div class="metric-row"><span>{{ m3.label }}</span><strong>{{ m3.text }}</strong></div>
+    {% if s.rank %}
+      <p class="standing standing-ok">{{ icon("check") }}<span>Overall rank #{{ s.rank }} of {{ s.of }} qualifying {{ STRATEGY_LABELS[key] }} listings</span></p>
+    {% else %}
+      <p class="standing standing-out">{{ icon("info") }}<span>Not recommended: {{ s.excluded|join("; ") }}</span></p>
+    {% endif %}
+  </div>
+  {% endfor %}
+</section>
+<p class="section-note">Overall rank compares this listing with all {{ total }} listings and ignores marketplace filters.</p>
+
+<h2 class="section-title">Risk indicators</h2>
+<section class="card panel">
+  {% if a.risks %}
+    <ul class="risk-list">
+      {% for r in a.risks %}
+        <li class="risk-item severity-{{ r.severity }}">
+          {{ icon("warning") }}
+          <div><strong>{{ "Blocks recommendation" if r.severity == "high" else "Check before acting" }}
+            · {{ STRATEGY_LABELS.get(r.strategy, "Both strategies") }}</strong>
+            <p>{{ r.message }}</p></div>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <p class="standing standing-ok">{{ icon("check") }}<span>No issues detected by these screening rules. Estimates still need verification.</span></p>
+  {% endif %}
+</section>
+
+<h2 class="section-title">Financial breakdown</h2>
+<section class="assumptions card panel">
+  <h3>Assumptions</h3>
+  <ul>
+    {% for key in strategy_order %}
+      <li><strong>{{ STRATEGY_LABELS[key] }}:</strong> {{ assumptions[key] }}</li>
+    {% endfor %}
+    <li>{{ assumption_note }}</li>
+  </ul>
+  <details class="formulas">
+    <summary>Show formulas</summary>
+    <div class="breakdown">
+      {% for key in strategy_order %}
+      <div data-strategy="{{ key }}">
+        <h4>{{ STRATEGY_LABELS[key] }}</h4>
+        <dl>
+          {% for name, formula in formulas[key] %}<dt>{{ name }}</dt><dd>{{ formula }}</dd>{% endfor %}
+        </dl>
+      </div>
+      {% endfor %}
+    </div>
+  </details>
+</section>
+<section class="breakdown">
+  {% for key in strategy_order %}{{ breakdown(key) }}{% endfor %}
+</section>
+
+<h2 class="section-title">What-if analysis</h2>
+<section class="breakdown">
+  {% for key in strategy_order %}{{ what_if(key) }}{% endfor %}
+</section>
+
+<h2 class="section-title">What Maya should verify</h2>
+<section class="breakdown">
+  {% for key in strategy_order %}
+  <div class="card panel {{ 'is-selected' if key == filters.strategy }}" data-strategy="{{ key }}">
+    <h3>Before buying as a {{ STRATEGY_LABELS[key] }}</h3>
+    <ul class="checklist">
+      {% for item in checklists[key] %}<li>{{ icon("check") }}<span>{{ item }}</span></li>{% endfor %}
+    </ul>
+  </div>
+  {% endfor %}
+</section>
+
+<a class="button button-primary back-button" href="{{ back_url }}">{{ icon("arrow-left") }} Back to marketplace</a>
+{% endblock %}
