@@ -6,6 +6,12 @@ def test_format_currency():
     assert format_currency(254000) == "$254,000"
 
 
+def test_format_negative_currency():
+    assert format_currency(-1100) == "-$1,100"
+    assert format_currency(-22600.4) == "-$22,600"
+    assert format_currency(-0.4) == "$0"  # rounds to zero: no "-$0"
+
+
 def test_format_number():
     assert format_number(1976) == "1,976"
     assert format_number(1.5) == "1.5"
