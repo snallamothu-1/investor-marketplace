@@ -1,0 +1,79 @@
+/* ---------- Base ---------- */
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  color: #1f2933;
+  background: #f4f6f8;
+  line-height: 1.4;
+}
+
+.container {
+  max-width: 1200px;
+  margin: 0 auto;
+  padding: 0 16px;
+}
+
+/* ---------- Header ---------- */
+.site-header {
+  background: #1f3a5f;
+  color: #fff;
+  padding: 16px 0;
+}
+.site-header .container { display: flex; align-items: baseline; gap: 12px; }
+.brand { margin: 0; font-size: 1.5rem; }
+.tagline { margin: 0; opacity: 0.8; }
+
+/* ---------- Summary ---------- */
+.summary { display: flex; align-items: baseline; justify-content: space-between; margin: 24px 0 16px; }
+.summary h2 { margin: 0; font-size: 1.25rem; }
+.count { margin: 0; color: #52606d; }
+
+/* ---------- Listing grid ---------- */
+/* auto-fill makes as many columns as fit: 1 on phones, up to 4 on wide screens */
+.listing-grid {
+  list-style: none;
+  margin: 0 0 32px;
+  padding: 0;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e1e5ea;
+  border-radius: 8px;
+  padding: 16px;
+}
+
+.card-top { display: flex; justify-content: space-between; font-size: 0.8rem; color: #52606d; }
+
+.status { padding: 2px 8px; border-radius: 999px; background: #e1e5ea; }
+.status-new { background: #d9f2e3; color: #1d6b3c; }
+.status-pending { background: #fdf0d5; color: #8a5a00; }
+
+.address { margin: 8px 0 0; font-size: 1.05rem; }
+.city { margin: 0; color: #52606d; }
+.price { margin: 12px 0 4px; font-size: 1.4rem; font-weight: 700; }
+.specs { margin: 0 0 12px; color: #52606d; }
+
+.numbers {
+  margin: 0;
+  padding-top: 12px;
+  border-top: 1px solid #e1e5ea;
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 8px;
+}
+.numbers dt { font-size: 0.75rem; color: #52606d; }
+.numbers dd { margin: 0; font-weight: 600; }
+
+.empty { color: #52606d; }
+
+/* ---------- Small phones ---------- */
+@media (max-width: 400px) {
+  .summary { flex-direction: column; gap: 4px; }
+  .site-header .container { flex-direction: column; gap: 0; }
+}

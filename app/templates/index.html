@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block content %}
+<section class="summary">
+  <h2>This week's listings</h2>
+  <p class="count">{{ properties|length }} {{ "property" if properties|length == 1 else "properties" }}</p>
+</section>
+
+{% if properties %}
+<ul class="listing-grid">
+  {% for p in properties %}
+  <li class="card">
+    <div class="card-top">
+      <span class="listing-id">{{ p.id or "—" }}</span>
+      {% if p.status %}<span class="status status-{{ p.status|lower }}">{{ p.status }}</span>{% endif %}
+    </div>
+
+    <h3 class="address">{{ p.address or "Address missing" }}</h3>
+    <p class="city">{{ p.city or "—" }}{% if p.state %}, {{ p.state }}{% endif %}</p>
+
+    <p class="price">{{ p.list_price|currency }}</p>
+
+    <p class="specs">
+      {{ p.beds|number }} bd · {{ p.baths|number }} ba · {{ p.sqft|number }} sqft
+    </p>
+
+    <dl class="numbers">
+      <div><dt>Est. repairs</dt><dd>{{ p.repair_estimate|currency }}</dd></div>
+      <div><dt>ARV</dt><dd>{{ p.arv_estimate|currency }}</dd></div>
+      <div><dt>Rent / month</dt><dd>{{ p.rent_estimate_monthly|currency }}</dd></div>
+    </dl>
+  </li>
+  {% endfor %}
+</ul>
+{% else %}
+<p class="empty">No listings found.</p>
+{% endif %}
+{% endblock %}

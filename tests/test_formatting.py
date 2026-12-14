@@ -1,0 +1,18 @@
+from app.formatting import MISSING, format_currency, format_number
+
+
+def test_format_currency():
+    assert format_currency(156000.0) == "$156,000"
+    assert format_currency(254000) == "$254,000"
+
+
+def test_format_number():
+    assert format_number(1976) == "1,976"
+    assert format_number(1.5) == "1.5"
+    assert format_number(2.0) == "2"
+
+
+def test_missing_or_bad_values_show_dash():
+    for bad in (None, "", "abc", True):
+        assert format_currency(bad) == MISSING
+        assert format_number(bad) == MISSING
